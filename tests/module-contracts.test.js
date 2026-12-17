@@ -64,3 +64,50 @@ test("Payload keeps cellular DIRECT and encrypted DNS semantics", () => {
     /^TYPE:CELLULAR encrypted-dns-server=\{\{\{ENCRYPTED_DNS_URL\}\}\}$/m
   );
 });
+
+test("po0 firewall module keeps dual-endpoint arguments, entry points, and zero secrets", () => {
+  const module = read("po0-firewall-whitelist.sgmodule");
+  const script = read("scripts/po0-firewall-whitelist.js");
+  const readme = read("README.md");
+
+  assert.match(module, /^#!name=po0 防火墙自动加白$/m);
+  assert.match(module, /^#!category=po0$/m);
+  assert.match(
+    module,
+    /^#!arguments=API_MODE:auto,API_DOMAIN:console\.po0\.io,API_IP:none,SERVICE_ID:none,TOKENS:none$/m
+  );
+  assert.doesNotMatch(module, /^\[Rule\]$/m);
+  assert.match(module, /^\[Panel\]$/m);
+
+  const scriptLines = module
+    .split("\n")
+    .filter(line => line.includes("type="));
+  assert.equal(scriptLines.length, 3);
+  assert.ok(scriptLines.some(line => line.includes("type=cron")));
+  assert.ok(scriptLines.some(line => line.includes("event-name=network-changed")));
+  assert.ok(scriptLines.some(line => line.includes("type=generic")));
+  assert.ok(
+    scriptLines.every(
+      line =>
+        line.includes(
+          "https://raw.githubusercontent.com/bluenight91/Surge-Module/main/scripts/po0-firewall-whitelist.js"
+        ) && line.includes("engine=jsc")
+    )
+  );
+
+  // Security: ensure no hardcoded tokens or IPv4 literals leak into the public repo
+  assert.doesNotMatch(module, /pgnfw_[0-9a-f]{16,}/i);
+  assert.doesNotMatch(script, /pgnfw_[0-9a-f]{16,}/i);
+  assert.doesNotMatch(module, /\b(?:\d{1,3}\.){3}\d{1,3}\b(?<!203\.0\.113\.10)/);
+  assert.doesNotMatch(script, /\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+  assert.match(script, /policy:\s*"DIRECT"/);
+
+  assert.match(
+    readme,
+    /https:\/\/raw\.githubusercontent\.com\/bluenight91\/Surge-Module\/refs\/heads\/main\/po0-firewall-whitelist\.sgmodule/
+  );
+  assert.match(
+    readme,
+    /surge:\/\/\/install-module\?url=https%3A%2F%2Fraw\.githubusercontent\.com%2Fbluenight91%2FSurge-Module%2Frefs%2Fheads%2Fmain%2Fpo0-firewall-whitelist\.sgmodule/
+  );
+});

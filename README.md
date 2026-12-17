@@ -1,7 +1,7 @@
 # Surge 模块
 
 本仓库包含适用于 Surge iOS/macOS 的 Surge Monitor 信息面板、
-DNS-QUERY 模块、PluginHub2Surge，以及 Surge iOS 专用的 5GPN 蜂窝网络控制模块。
+DNS-QUERY 模块、PluginHub2Surge、po0 防火墙自动加白，以及 Surge iOS 专用的 5GPN 蜂窝网络控制模块。
 
 ## Surge Monitor
 
@@ -89,6 +89,55 @@ Script-Hub 转成 Surge 模块安装链接。使用前请先安装 Script-Hub �
 
 - Raw URL：[远程模块](https://raw.githubusercontent.com/bluenight91/Surge-Module/refs/heads/main/pluginhub2surge.sgmodule)
 - 一键安装：[在 Surge 中安装](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluenight91%2FSurge-Module%2Frefs%2Fheads%2Fmain%2Fpluginhub2surge.sgmodule)
+
+## po0 防火墙自动加白
+
+`po0-firewall-whitelist.sgmodule` 在网络变化、每 10 分钟定时任务及手动点击面板时，
+通过 Surge `DIRECT` 策略调用 po0 防火墙接口，将当前直连出口 IP 加入白名单。
+同时支持**纯 IP 接口**与**域名接口**，支持手动指定模式或自动优先/回退，也支持多机器与 `@槽位` 固定坑位。
+
+- Raw URL：[远程模块](https://raw.githubusercontent.com/bluenight91/Surge-Module/refs/heads/main/po0-firewall-whitelist.sgmodule)
+- 一键安装：[在 Surge 中安装](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluenight91%2FSurge-Module%2Frefs%2Fheads%2Fmain%2Fpo0-firewall-whitelist.sgmodule)
+
+### 参数
+
+- `API_MODE`：接口模式，默认 `auto`：
+  - `auto`：若填了 `API_IP`，先请求纯 IP 接口；失败时若配置了 `API_DOMAIN` 与 `SERVICE_ID`，自动回退到域名接口。若未填 `API_IP`（保持 `none`），则直接走域名接口。
+  - `ip`：仅使用纯 IP 接口（`POST https://<API_IP>/api/firewall/<token>/add`）。
+  - `domain`：仅使用域名接口（`GET https://<API_DOMAIN>/modules/servers/penguin/api/firewall.php?action=add&serviceId=<id>&token=<token>`；若返回 405 则自动回退 `POST` JSON）。
+- `API_DOMAIN`：域名接口主机名，默认 `console.po0.io`；填 `none` 可禁用域名接口。
+- `API_IP`：纯 IP 接口地址（例如 `203.0.113.10`），支持英文逗号分隔多个备用 IP；不使用纯 IP 接口时保持 `none`。
+- `SERVICE_ID`：po0 控制台机器的 `serviceId`（域名接口必需）。多台机器用英文逗号与 `TOKENS` 按顺序对应；也可直接写在 `TOKENS` 前缀里（如 `1234:pgnfw_example_token_1`）。不使用域名接口时保持 `none`。
+- `TOKENS`：po0 防火墙 API token（`pgnfw_` 开头），多台机器用英文逗号分隔；可选在末尾加 `@槽位号`（如 `pgnfw_example_token_1@0`）钉固定槽位。
+
+### 配置示例
+
+- **双接口自动模式（推荐，纯 IP 优先 + 域名兜底）**：
+  - `API_MODE` = `auto`
+  - `API_DOMAIN` = `console.po0.io`
+  - `API_IP` = `203.0.113.10`
+  - `SERVICE_ID` = `1234`
+  - `TOKENS` = `pgnfw_example_token_1`
+- **仅域名方式（无需维护连接 IP）**：
+  - `API_MODE` = `domain`（或 `auto` 且 `API_IP` 保持 `none`）
+  - `API_DOMAIN` = `console.po0.io`
+  - `API_IP` = `none`
+  - `SERVICE_ID` = `1234`
+  - `TOKENS` = `pgnfw_example_token_1`
+- **仅纯 IP 方式**：
+  - `API_MODE` = `ip`
+  - `API_DOMAIN` = `none`
+  - `API_IP` = `203.0.113.10`
+  - `SERVICE_ID` = `none`
+  - `TOKENS` = `pgnfw_example_token_1`
+- **多机器 + 固定槽位**：
+  - `SERVICE_ID` = `1234,5678`
+  - `TOKENS` = `pgnfw_example_token_1@0,pgnfw_example_token_2`
+  - 或保持 `SERVICE_ID` = `none`，在 `TOKENS` 中写成 `1234:pgnfw_example_token_1@0,5678:pgnfw_example_token_2`
+
+### 隐私与安全说明
+
+仓库不包含任何 token、`serviceId` 或未公开的加白服务器 IP。所有凭据均仅保存在你自己的 Surge 模块参数中；脚本发起 HTTP 请求时通过 `$httpClient` 显式指定 `policy: "DIRECT"`、关闭自动 Cookie 与自动重定向，避免代理分流影响出口识别，也不会向主配置注入额外 `[Rule]`。
 
 ## 5GPN 蜂窝控制
 
