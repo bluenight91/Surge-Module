@@ -1,0 +1,13 @@
+#!name=po0 防火墙自动加白
+#!desc=自动将本机当前直连出口 IP 加入 po0 防火墙白名单，支持纯 IP 与域名双接口切换及自动回退、多机器与固定槽位，附带手动刷新面板
+#!category=po0
+#!arguments=API_MODE:auto,API_DOMAIN:console.po0.io,API_IP:none,SERVICE_ID:none,TOKENS:none
+#!arguments-desc=API_MODE：接口模式，可选 auto（默认，填了 API_IP 则纯 IP 优先并自动回退域名；未填则自动走域名）、ip（仅纯 IP）、domain（仅域名）。\nAPI_DOMAIN：域名方式接口主机名，默认 console.po0.io；填 none 可禁用域名接口。\nAPI_IP：纯 IP 方式接口地址（如 203.0.113.10），支持英文逗号分隔多个备用 IP；不使用纯 IP 方式时保持 none。\nSERVICE_ID：机器 serviceId（域名方式必需），多机用英文逗号与 TOKENS 按顺序对应，也可在 TOKENS 内写 serviceId:token；不使用域名方式时保持 none。\nTOKENS：po0 防火墙 API token（pgnfw_ 开头），多机用英文逗号分隔；可选 @槽位（如 pgnfw_xxx@0）或 serviceId:pgnfw_xxx@0。
+
+[Script]
+po0-fw-cron = type=cron,cronexp="*/10 * * * *",script-path=https://raw.githubusercontent.com/bluenight91/Surge-Module/main/scripts/po0-firewall-whitelist.js,timeout=60,engine=jsc,argument="mode={{{API_MODE}}}&domain={{{API_DOMAIN}}}&ip={{{API_IP}}}&serviceId={{{SERVICE_ID}}}&tokens={{{TOKENS}}}"
+po0-fw-event = type=event,event-name=network-changed,script-path=https://raw.githubusercontent.com/bluenight91/Surge-Module/main/scripts/po0-firewall-whitelist.js,timeout=60,engine=jsc,argument="mode={{{API_MODE}}}&domain={{{API_DOMAIN}}}&ip={{{API_IP}}}&serviceId={{{SERVICE_ID}}}&tokens={{{TOKENS}}}"
+po0-fw-panel = type=generic,script-path=https://raw.githubusercontent.com/bluenight91/Surge-Module/main/scripts/po0-firewall-whitelist.js,timeout=60,engine=jsc,argument="mode={{{API_MODE}}}&domain={{{API_DOMAIN}}}&ip={{{API_IP}}}&serviceId={{{SERVICE_ID}}}&tokens={{{TOKENS}}}"
+
+[Panel]
+po0-fw = script-name=po0-fw-panel,title=po0 防火墙加白,content=点击刷新,update-interval=300
