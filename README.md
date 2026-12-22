@@ -188,7 +188,13 @@ Surge 的模块页面选择“安装新模块”后粘贴。
   安装时必须替换为自己的值。
 - `DIRECT_EXCLUDE_URL`：不应被蜂窝 `DIRECT` 接管的远程 RULE-SET URL。
   命中该列表的请求会跳过模块的 `DIRECT`，继续匹配主配置中的后续规则。
-  默认指向仓库内的空规则集，因此不改变现有行为。
+  默认指向仓库内的 `rules/cu-cellular-direct-exclude.list`，其中包含
+  WireGuard 备用管理网规则（`IP-CIDR,10.77.0.0/16,no-resolve` 与
+  `DOMAIN-SUFFIX,wg`），使主配置中的 WireGuard 备用管理网分流（如
+  `IP-CIDR,10.77.0.0/16,WG-Backup,no-resolve` 和 `DOMAIN-SUFFIX,wg,WG-Backup`）
+  在蜂窝网络下仍优先生效；其余蜂窝流量保持原有 `DIRECT` 行为不变。
+  若要恢复为全部蜂窝流量直连，可将模块的 `DIRECT_EXCLUDE_URL` 参数指向
+  一个不含任何有效条目的空规则集。
 
 排除规则集使用 Surge RULE-SET 格式：每行只写匹配条件，不带策略，
 也不要添加 `[Rule]` 段标题或 `FINAL`。例如：
