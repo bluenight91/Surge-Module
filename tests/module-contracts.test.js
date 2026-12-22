@@ -111,3 +111,20 @@ test("po0 firewall module keeps dual-endpoint arguments, entry points, and zero 
     /surge:\/\/\/install-module\?url=https%3A%2F%2Fraw\.githubusercontent\.com%2Fbluenight91%2FSurge-Module%2Frefs%2Fheads%2Fmain%2Fpo0-firewall-whitelist\.sgmodule/
   );
 });
+
+test("default cellular DIRECT exclusion ruleset includes WireGuard backup network", () => {
+  const list = read("rules/cu-cellular-direct-exclude.list");
+  const entries = list
+    .split("\n")
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith("#"));
+
+  assert.ok(entries.includes("IP-CIDR,10.77.0.0/16,no-resolve"));
+  assert.ok(entries.includes("DOMAIN-SUFFIX,wg"));
+  const policies = new Set(["DIRECT", "PROXY", "REJECT", "WG-BACKUP"]);
+  assert.ok(
+    entries.every(
+      line => !policies.has(line.split(",").pop().trim().toUpperCase())
+    )
+  );
+});
