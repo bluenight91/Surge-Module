@@ -141,6 +141,10 @@ test("auto mode prefers pure IP POST with DIRECT policy and panel tag", async ()
     "https://203.0.113.10/api/firewall/pgnfw_example_token_1/add"
   );
   assert.equal(res.requests[0].policy, "DIRECT");
+  assert.equal(
+    res.requests[0]["policy-descriptor"],
+    "po0-direct-v4 = direct, ip-version=v4-only"
+  );
   assert.equal(res.requests[0]["auto-cookie"], false);
   assert.equal(res.requests[0]["auto-redirect"], false);
   assert.equal(res.done.icon, "checkmark.shield");
@@ -186,6 +190,10 @@ for (const failureCase of [
       "https://console.po0.io/modules/servers/penguin/api/firewall.php?action=add&serviceId=1001&token=pgnfw_example_token_1"
     );
     assert.equal(res.requests[1].policy, "DIRECT");
+    assert.equal(
+      res.requests[1]["policy-descriptor"],
+      "po0-direct-v4 = direct, ip-version=v4-only"
+    );
     assert.equal(res.done.icon, "checkmark.shield");
     assert.match(res.done.content, /^#1 \[域名\] ✅ 1\/5/m);
   });
@@ -290,6 +298,33 @@ test("domain mode falls back to POST JSON when server responds HTTP 405", async 
     token: "pgnfw_example_token_1",
     slot: 0
   });
+  assert.equal(
+    res.requests[1]["policy-descriptor"],
+    "po0-direct-v4 = direct, ip-version=v4-only"
+  );
+  assert.equal(res.done.icon, "checkmark.shield");
+});
+
+test("explicit IPv6 API_IP literal keeps DIRECT without forcing v4-only descriptor", async () => {
+  const res = await runScript({
+    argument:
+      "mode=ip&domain=none&ip=2001:db8::10&serviceId=none&tokens=pgnfw_example_token_1",
+    responder: () => ({
+      status: 200,
+      body: {
+        code: 200,
+        currentIp: "2001:db8::99"
+      }
+    })
+  });
+
+  assert.equal(res.requests.length, 1);
+  assert.equal(
+    res.requests[0].url,
+    "https://[2001:db8::10]/api/firewall/pgnfw_example_token_1/add"
+  );
+  assert.equal(res.requests[0].policy, "DIRECT");
+  assert.equal(res.requests[0]["policy-descriptor"], undefined);
   assert.equal(res.done.icon, "checkmark.shield");
 });
 
