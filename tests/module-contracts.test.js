@@ -101,6 +101,7 @@ test("po0 firewall module keeps dual-endpoint arguments, entry points, and zero 
   assert.doesNotMatch(module, /\b(?:\d{1,3}\.){3}\d{1,3}\b(?<!203\.0\.113\.10)/);
   assert.doesNotMatch(script, /\b(?:\d{1,3}\.){3}\d{1,3}\b/);
   assert.match(script, /policy:\s*"DIRECT"/);
+  assert.match(script, /direct,\s*ip-version=v4-only/);
 
   assert.match(
     readme,

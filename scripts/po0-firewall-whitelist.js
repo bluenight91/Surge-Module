@@ -7,11 +7,14 @@
  *                  ?action=add&serviceId=<serviceId>&token=<token>[&slot=N]
  *                  （若服务端返回 HTTP 405，自动回退 POST JSON）
  *
- * 所有请求均强制通过 Surge `policy: "DIRECT"` 发出，确保服务端记录本机真实直连
- * 出口 IP，且不在脚本或模块中硬编码任何 token、serviceId 或 API IP。
+ * 所有请求均强制通过 Surge 直连发出（域名与 IPv4 接口额外通过 `policy-descriptor`
+ * 锁定 `ip-version=v4-only`，避免双栈网络访问 Cloudflare 域名接口时走 IPv6 导致
+ * 未加白本机 IPv4 出口），确保服务端记录本机真实直连出口 IP，且不在脚本或模块中硬编码
+ * 任何 token、serviceId 或 API IP。
  */
 
 const STORE_PREFIX = "po0_fw_v2_";
+const DIRECT_V4_POLICY_DESCRIPTOR = "po0-direct-v4 = direct, ip-version=v4-only";
 const DOMAIN_API_PATH = "/modules/servers/penguin/api/firewall.php";
 const HIST_WINDOW_MS = 24 * 3600 * 1000;
 const REQUEST_TIMEOUT = 12;
@@ -479,6 +482,9 @@ function httpRequestOnce(method, reqOpts) {
       "auto-redirect": false,
       timeout: REQUEST_TIMEOUT
     };
+    if (!reqOpts.ipv6Literal) {
+      opts["policy-descriptor"] = DIRECT_V4_POLICY_DESCRIPTOR;
+    }
     if (method === "POST") {
       opts.body = reqOpts.body !== undefined ? reqOpts.body : "";
     }
@@ -500,7 +506,8 @@ function httpRequestOnce(method, reqOpts) {
 
 function buildCandidates(config, entry) {
   const ipCandidates = config.apiIps.map((ip, idx) => {
-    const host = ip.includes(":") ? "[" + ip + "]" : ip;
+    const isV6 = ip.includes(":");
+    const host = isV6 ? "[" + ip + "]" : ip;
     let url = "https://" + host + "/api/firewall/" + encodeURIComponent(entry.token) + "/add";
     if (entry.slot !== null && entry.slot !== undefined) {
       url += "?slot=" + encodeURIComponent(entry.slot);
@@ -510,6 +517,7 @@ function buildCandidates(config, entry) {
       label: config.apiIps.length > 1 ? "纯IP#" + (idx + 1) : "纯IP",
       method: "POST",
       url,
+      ipv6Literal: isV6,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json"

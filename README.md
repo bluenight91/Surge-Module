@@ -137,7 +137,7 @@ Script-Hub 转成 Surge 模块安装链接。使用前请先安装 Script-Hub �
 
 ### 隐私与安全说明
 
-仓库不包含任何 token、`serviceId` 或未公开的加白服务器 IP。所有凭据均仅保存在你自己的 Surge 模块参数中；脚本发起 HTTP 请求时通过 `$httpClient` 显式指定 `policy: "DIRECT"`、关闭自动 Cookie 与自动重定向，避免代理分流影响出口识别，也不会向主配置注入额外 `[Rule]`。
+仓库不包含任何 token、`serviceId` 或未公开的加白服务器 IP。所有凭据均仅保存在你自己的 Surge 模块参数中；脚本发起 HTTP 请求时通过 `$httpClient` 显式强制直连（域名接口与 IPv4 接口额外通过 `policy-descriptor` 锁定 `direct, ip-version=v4-only`，避免双栈网络访问 Cloudflare 域名接口时优先走 IPv6 导致未加白本机 IPv4 出口，或因失效 IPv6 路由拖慢连接）、关闭自动 Cookie 与自动重定向，避免代理分流影响出口识别，也不会向主配置注入额外 `[Rule]`（不影响浏览器经代理访问控制台网页）。
 
 ## 5GPN 蜂窝控制
 
